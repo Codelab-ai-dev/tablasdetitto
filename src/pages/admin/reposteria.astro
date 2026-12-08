@@ -1,0 +1,184 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import GaleriaPicker from '../../components/admin/GaleriaPicker.astro';
+import { getPostres, getGaleria } from '../../lib/content';
+import { categoriasPostres } from '../../config';
+
+const postres = getPostres();
+const galeria = getGaleria();
+---
+
+<AdminLayout title="Repostería" active="reposteria">
+  <div>
+    <h1 class="font-display text-4xl text-cream">Repostería</h1>
+    <p class="mt-2 text-sm text-muted">
+      Desmarca “Disponible” para ocultar un producto de temporada sin borrarlo. Si no queda ninguno
+      disponible, la sección desaparece del sitio.
+    </p>
+  </div>
+
+  <!-- Lista de productos existentes -->
+  <div class="mt-8 space-y-4">
+    {
+      postres.map((p) => (
+        <form
+          method="POST"
+          action="/api/admin/reposteria"
+          enctype="multipart/form-data"
+          class:list={[
+            'rounded-2xl bg-surface/60 ring-1 p-5',
+            p.disponible ? 'ring-cream/10' : 'ring-cream/5 opacity-70',
+          ]}
+        >
+          <input type="hidden" name="_action" value="update" />
+          <input type="hidden" name="id" value={p.id} />
+          {!p.disponible && (
+            <p class="mb-3 inline-block rounded-full bg-cream/10 px-3 py-1 text-[0.65rem] uppercase tracking-wider text-muted">
+              Oculto en el sitio
+            </p>
+          )}
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label">Nombre</label>
+              <input class="field" name="nombre" value={p.nombre} required />
+            </div>
+            <div>
+              <label class="label">Categoría</label>
+              <select class="field" name="categoria">
+                {categoriasPostres.map((c) => (
+                  <option value={c} selected={p.categoria === c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label class="label">Presentación</label>
+              <input class="field" name="presentacion" value={p.presentacion} />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="label">Precio</label>
+                <input class="field" name="precio" value={p.precio} />
+              </div>
+              <div>
+                <label class="label">Orden</label>
+                <input class="field" name="orden" type="number" value={p.orden} />
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label">Descripción</label>
+              <textarea class="field" name="descripcion" rows="2">{p.descripcion}</textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="label">Imagen</label>
+              <div class="flex flex-wrap items-start gap-4">
+                {p.imagen ? (
+                  <img src={p.imagen} alt={p.nombre} class="h-32 w-28 rounded-lg object-cover ring-1 ring-cream/10" />
+                ) : (
+                  <div class="flex h-32 w-28 items-center justify-center rounded-lg border border-dashed border-cream/20 text-xs text-muted">
+                    Sin imagen
+                  </div>
+                )}
+                <div class="flex-1 min-w-[12rem] space-y-2">
+                  <input class="field" type="file" name="imagen" accept="image/jpeg,image/png,image/webp" />
+                  <p class="text-xs text-muted">
+                    JPG, PNG o WebP, máx 5 MB. Formato vertical (4:5) y fondo oscuro se ven mejor.
+                  </p>
+                  <GaleriaPicker fotos={galeria} preferir="Repostería" actual={p.imagen} />
+                  {p.imagen && (
+                    <label class="flex items-center gap-2 text-sm text-muted">
+                      <input type="checkbox" name="quitar_imagen" value="1" />
+                      Quitar imagen
+                    </label>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <label class="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" name="disponible" value="1" checked={p.disponible === 1} />
+                Disponible
+              </label>
+              <label class="flex items-center gap-2 text-sm text-muted">
+                <input type="checkbox" name="destacada" value="1" checked={p.destacada === 1} />
+                Destacado (“Favorito”)
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn-gold" type="submit">Guardar</button>
+              <button
+                type="submit"
+                name="_action"
+                value="delete"
+                onclick="return confirm('¿Eliminar este producto? Esta acción no se puede deshacer.')"
+                class="rounded-full border border-wine/50 px-4 py-2 text-sm text-red-300 hover:bg-wine/20 transition-colors"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </form>
+      ))
+    }
+    {postres.length === 0 && <p class="text-muted">Aún no hay productos. Agrega el primero abajo.</p>}
+  </div>
+
+  <!-- Crear nuevo producto -->
+  <div class="mt-10 rounded-2xl border border-dashed border-gold/30 p-5">
+    <h2 class="font-display text-2xl text-gold-light">Agregar producto</h2>
+    <form method="POST" action="/api/admin/reposteria" enctype="multipart/form-data" class="mt-4">
+      <input type="hidden" name="_action" value="create" />
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label">Nombre</label>
+          <input class="field" name="nombre" placeholder="Pastel de zanahoria" required />
+        </div>
+        <div>
+          <label class="label">Categoría</label>
+          <select class="field" name="categoria">
+            {categoriasPostres.map((c) => <option value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div>
+          <label class="label">Presentación</label>
+          <input class="field" name="presentacion" placeholder="Caja de 12 piezas" />
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="label">Precio</label>
+            <input class="field" name="precio" placeholder="$350" />
+          </div>
+          <div>
+            <label class="label">Orden</label>
+            <input class="field" name="orden" type="number" value={postres.length} />
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label">Descripción</label>
+          <textarea class="field" name="descripcion" rows="2" placeholder="Describe el producto..."></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label">Imagen (opcional · JPG/PNG/WebP, máx 5 MB)</label>
+          <input class="field" type="file" name="imagen" accept="image/jpeg,image/png,image/webp" />
+          <div class="mt-2"><GaleriaPicker fotos={galeria} preferir="Repostería" /></div>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <label class="flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" name="disponible" value="1" checked />
+            Disponible
+          </label>
+          <label class="flex items-center gap-2 text-sm text-muted">
+            <input type="checkbox" name="destacada" value="1" />
+            Destacado
+          </label>
+        </div>
+        <button class="btn-gold" type="submit">Agregar producto</button>
+      </div>
+    </form>
+  </div>
+</AdminLayout>

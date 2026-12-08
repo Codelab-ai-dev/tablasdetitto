@@ -1,7 +1,11 @@
 ---
 import { getGaleria } from '../lib/content';
+import { categoriasGaleria } from '../config';
 
 const galeria = getGaleria();
+// Solo mostramos filtros de categorías que tienen al menos una foto.
+const categorias = categoriasGaleria.filter((c) => galeria.some((g) => g.categoria === c));
+const DESTACADA = ['sm:col-span-2', 'sm:row-span-2'];
 ---
 
 <section id="galeria" class="relative py-24 md:py-32">
@@ -20,16 +24,42 @@ const galeria = getGaleria();
       </p>
     </div>
 
+    {
+      categorias.length > 1 && (
+        <div
+          class="reveal -mt-4 mb-10 flex flex-wrap gap-2"
+          role="group"
+          aria-label="Filtrar fotos por categoría"
+          data-galeria-filtros
+        >
+          {['Todas', ...categorias].map((c, i) => (
+            <button
+              type="button"
+              data-filtro={i === 0 ? '*' : c}
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              class="rounded-full border border-gold/30 px-4 py-2 text-xs sm:text-sm text-muted transition-colors hover:border-gold hover:text-cream aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-charcoal"
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
     <!-- Grid mobile-first: 1 col → 2 → 3 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-[240px] sm:auto-rows-[280px]">
+    <div
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-[240px] sm:auto-rows-[280px]"
+      data-galeria-grid
+    >
       {
         galeria.map((item, i) => (
           <figure
+            data-categoria={item.categoria}
             class:list={[
               'reveal group relative overflow-hidden rounded-2xl ring-1 ring-cream/10 bg-surface',
-              i === 0 ? 'sm:col-span-2 sm:row-span-2' : '',
+              i === 0 ? DESTACADA : '',
             ]}
-            style={`transition-delay:${i * 70}ms`}
+            style={`transition-delay:${(i % 6) * 70}ms`}
           >
             <img
               src={item.src}
@@ -38,7 +68,7 @@ const galeria = getGaleria();
               decoding="async"
               class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/10 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/10 to-transparent" />
             <figcaption class="absolute bottom-0 inset-x-0 p-5">
               <span class="text-sm text-cream/90">{item.caption}</span>
             </figcaption>
@@ -48,3 +78,28 @@ const galeria = getGaleria();
     </div>
   </div>
 </section>
+
+<script define:vars={{ DESTACADA }}>
+  // Filtro por categoría: sin JS se ven todas las fotos.
+  const botones = document.querySelectorAll('[data-galeria-filtros] [data-filtro]');
+  const fotos = [...document.querySelectorAll('[data-galeria-grid] [data-categoria]')];
+
+  botones.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const filtro = btn.dataset.filtro;
+      botones.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      let primera = true;
+      fotos.forEach((foto) => {
+        const visible = filtro === '*' || foto.dataset.categoria === filtro;
+        foto.classList.toggle('hidden', !visible);
+        // La foto grande siempre es la primera visible del filtro.
+        foto.classList.remove(...DESTACADA);
+        if (visible) {
+          foto.classList.add('is-visible');
+          if (primera) foto.classList.add(...DESTACADA);
+          primera = false;
+        }
+      });
+    })
+  );
+</script>

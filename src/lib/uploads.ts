@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { UPLOADS_DIR } from './db';
+import db, { UPLOADS_DIR } from './db';
 
 const ALLOWED: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -25,9 +25,27 @@ export async function saveUpload(file: unknown): Promise<string> {
   return `/media/${name}`;
 }
 
-/** Borra del disco una imagen subida (solo si es /media/*; ignora las estáticas). */
+/** True si alguna tabla, postre, foto de galería o imagen de sección usa todavía `src`. */
+function isReferenced(src: string): boolean {
+  return !!db
+    .prepare(
+      `SELECT 1 FROM tablas WHERE imagen = @src
+       UNION ALL SELECT 1 FROM postres WHERE imagen = @src
+       UNION ALL SELECT 1 FROM galeria WHERE src = @src
+       UNION ALL SELECT 1 FROM settings WHERE value = @src AND key IN ('hero_image', 'nosotros_image')
+       LIMIT 1`
+    )
+    .get({ src });
+}
+
+/**
+ * Borra del disco una imagen subida (solo si es /media/*; ignora las estáticas).
+ * Llamar DESPUÉS de actualizar la BD: si otra parte del sitio aún la usa (p. ej. una foto de
+ * galería asignada también a un producto), el archivo se conserva.
+ */
 export function deleteUpload(src: string | undefined): void {
   if (!src || !src.startsWith('/media/')) return;
+  if (isReferenced(src)) return;
   const name = src.slice('/media/'.length);
   if (name.includes('/') || name.includes('..')) return;
   const file = path.join(UPLOADS_DIR, name);

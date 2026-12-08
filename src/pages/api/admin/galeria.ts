@@ -2,6 +2,12 @@ import type { APIRoute } from 'astro';
 import db from '../../../lib/db';
 import { setSetting } from '../../../lib/content';
 import { saveUpload, deleteUpload } from '../../../lib/uploads';
+import { categoriasGaleria } from '../../../config';
+
+const categoriaValida = (v: FormDataEntryValue | null): string => {
+  const c = String(v || '').trim();
+  return (categoriasGaleria as readonly string[]).includes(c) ? c : categoriasGaleria[0];
+};
 
 const back = (redirect: (url: string) => Response, msg: string, ok = true) =>
   redirect(`/admin/galeria?${ok ? 'ok' : 'err'}=${encodeURIComponent(msg)}`);
@@ -15,9 +21,15 @@ export const POST: APIRoute = async ({ request, redirect }) => {
     if (action === 'upload') {
       const src = await saveUpload(form.get('file'));
       const caption = String(form.get('caption') || '').trim();
+      const categoria = categoriaValida(form.get('categoria'));
       const nextOrden =
         ((db.prepare('SELECT MAX(orden) AS m FROM galeria').get() as { m: number | null }).m ?? -1) + 1;
-      db.prepare('INSERT INTO galeria (src, caption, orden) VALUES (?,?,?)').run(src, caption, nextOrden);
+      db.prepare('INSERT INTO galeria (src, caption, categoria, orden) VALUES (?,?,?,?)').run(
+        src,
+        caption,
+        categoria,
+        nextOrden
+      );
       return back(redirect, 'Foto subida.');
     }
 
@@ -25,8 +37,9 @@ export const POST: APIRoute = async ({ request, redirect }) => {
       const id = parseInt(String(form.get('id') || '0'), 10) || 0;
       if (!id) return back(redirect, 'Foto no encontrada.', false);
       const caption = String(form.get('caption') || '').trim();
+      const categoria = categoriaValida(form.get('categoria'));
       const orden = parseInt(String(form.get('orden') || '0'), 10) || 0;
-      db.prepare('UPDATE galeria SET caption=?, orden=? WHERE id=?').run(caption, orden, id);
+      db.prepare('UPDATE galeria SET caption=?, categoria=?, orden=? WHERE id=?').run(caption, categoria, orden, id);
       return back(redirect, 'Foto actualizada.');
     }
 

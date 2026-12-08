@@ -5,6 +5,7 @@ import { waLink } from '../lib/content';
 const nav = [
   { label: 'Nosotros', href: '#nosotros' },
   { label: 'Tablas', href: '#tablas' },
+  { label: 'Repostería', href: '#reposteria' },
   { label: 'Eventos', href: '#eventos' },
   { label: 'Galería', href: '#galeria' },
 ];
@@ -34,13 +35,13 @@ const nav = [
             class="font-display text-lg md:text-xl font-semibold tracking-wide text-cream group-hover:text-gold-light transition-colors"
             >Las Tablas de Titto</span
           >
-          <span class="mt-1 text-[0.55rem] md:text-[0.62rem] uppercase tracking-widest2 text-gold/80"
-            >Charcutería · Vino · Experiencias</span
+          <span class="mt-1 whitespace-nowrap text-[0.5rem] sm:text-[0.55rem] md:text-[0.62rem] uppercase tracking-[0.18em] sm:tracking-widest2 text-gold/80"
+            >Charcutería · Repostería · Experiencias</span
           >
         </span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-9">
+      <nav class="hidden md:flex items-center gap-8 lg:gap-9">
         {
           nav.map((item) => (
             <a
@@ -53,11 +54,12 @@ const nav = [
         }
       </nav>
 
+      <div class="flex items-center gap-2">
       <a
         href={waLink(`Hola ${site.name}, me gustaría hacer un pedido.`)}
         target="_blank"
         rel="noopener"
-        class="inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold/10 px-4 py-2 text-sm font-medium text-gold-light hover:bg-gold hover:text-charcoal transition-colors"
+        class="hidden sm:inline-flex items-center gap-2 rounded-full border border-gold/50 bg-gold/10 px-4 py-2 text-sm font-medium text-gold-light hover:bg-gold hover:text-charcoal transition-colors"
       >
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
           ><path
@@ -66,8 +68,49 @@ const nav = [
         >
         <span class="hidden sm:inline">Pedir</span>
       </a>
+
+      <!-- Botón de menú móvil -->
+      <button
+        type="button"
+        class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border border-cream/20 text-cream hover:border-gold hover:text-gold-light transition-colors"
+        aria-controls="menu-movil"
+        aria-expanded="false"
+        aria-label="Abrir menú"
+        data-menu-toggle
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path data-icon-open d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+          <path data-icon-close class="hidden" d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+      </div>
     </div>
   </div>
+
+  <!-- Menú móvil -->
+  <nav
+    id="menu-movil"
+    class="md:hidden hidden border-t border-gold/15 bg-charcoal/95 backdrop-blur-md"
+    aria-label="Menú principal"
+    data-menu
+  >
+    <ul class="mx-auto max-w-6xl px-5 py-4 sm:px-8">
+      {
+        nav.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="flex items-center justify-between border-b border-cream/5 py-3.5 font-display text-2xl text-cream hover:text-gold-light transition-colors"
+              data-menu-link
+            >
+              {item.label}
+              <span class="text-sm text-gold/60" aria-hidden="true">✦</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 </header>
 
 <script>
@@ -85,4 +128,25 @@ const nav = [
   };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+
+  // Menú móvil
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector('[data-menu]');
+  const setOpen = (open: boolean) => {
+    menu?.classList.toggle('hidden', !open);
+    toggle?.setAttribute('aria-expanded', String(open));
+    toggle?.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    toggle?.querySelector('[data-icon-open]')?.classList.toggle('hidden', open);
+    toggle?.querySelector('[data-icon-close]')?.classList.toggle('hidden', !open);
+    if (open) outer?.classList.add('bg-charcoal/85', 'backdrop-blur-md');
+    else onScroll();
+  };
+  toggle?.addEventListener('click', () => setOpen(menu?.classList.contains('hidden') ?? false));
+  document.querySelectorAll('[data-menu-link]').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu?.classList.contains('hidden')) {
+      setOpen(false);
+      toggle?.focus();
+    }
+  });
 </script>

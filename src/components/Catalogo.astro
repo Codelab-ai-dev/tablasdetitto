@@ -1,7 +1,8 @@
 ---
-import { getTablas, waLink } from '../lib/content';
+import { getTablas, getPostres, waLink } from '../lib/content';
 
 const tablas = getTablas();
+const hayPostres = getPostres(true).length > 0;
 ---
 
 <section id="tablas" class="relative py-24 md:py-32">
@@ -84,5 +85,19 @@ const tablas = getTablas();
     <p class="mt-10 text-center text-sm text-muted reveal">
       Los precios son de referencia y pueden variar según ingredientes de temporada.
     </p>
+
+    {hayPostres && (
+      <div class="reveal mt-6 text-center">
+        <a
+          href="#reposteria"
+          class="group inline-flex items-center gap-2 text-sm text-gold-light hover:text-gold transition-colors"
+        >
+          <span class="text-gold">✦</span> Complementa tu tabla con un postre
+          <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
+    )}
   </div>
 </section>
