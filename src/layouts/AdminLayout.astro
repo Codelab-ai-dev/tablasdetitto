@@ -4,7 +4,7 @@ import '@fontsource-variable/manrope';
 
 interface Props {
   title: string;
-  active?: 'inicio' | 'tablas' | 'galeria' | 'contacto';
+  active?: 'inicio' | 'tablas' | 'reposteria' | 'galeria' | 'contacto';
   showNav?: boolean;
 }
 const { title, active, showNav = true } = Astro.props;
@@ -12,6 +12,7 @@ const { title, active, showNav = true } = Astro.props;
 const nav = [
   { key: 'inicio', label: 'Inicio', href: '/admin' },
   { key: 'tablas', label: 'Tablas', href: '/admin/tablas' },
+  { key: 'reposteria', label: 'Repostería', href: '/admin/reposteria' },
   { key: 'galeria', label: 'Galería', href: '/admin/galeria' },
   { key: 'contacto', label: 'Contacto', href: '/admin/contacto' },
 ];

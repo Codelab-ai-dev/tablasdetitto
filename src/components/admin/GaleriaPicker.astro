@@ -1,0 +1,52 @@
+---
+// Selector visual de fotos de la galería para asignarlas a un producto (tabla o postre).
+// Envía `imagen_galeria` con la ruta elegida; vacío = no cambiar.
+import type { GaleriaItem } from '../../lib/content';
+
+interface Props {
+  fotos: GaleriaItem[];
+  /** Categoría que se muestra primero (p. ej. 'Repostería' en la página de postres). */
+  preferir: string;
+  /** Imagen actual del producto, para marcarla como "En uso". */
+  actual?: string;
+}
+
+const { fotos, preferir, actual = '' } = Astro.props;
+const ordenadas = [...fotos].sort(
+  (a, b) => Number(b.categoria === preferir) - Number(a.categoria === preferir)
+);
+---
+
+{
+  ordenadas.length > 0 && (
+    <details class="group/picker rounded-lg ring-1 ring-cream/10">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm text-gold-light hover:text-gold">
+        <span>…o elegir de la galería ({ordenadas.length})</span>
+        <span class="text-xs transition-transform group-open/picker:rotate-180" aria-hidden="true">▾</span>
+      </summary>
+      <fieldset class="border-t border-cream/10 p-3">
+        <legend class="sr-only">Elegir foto de la galería</legend>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5">
+          <label class="cursor-pointer">
+            <input type="radio" name="imagen_galeria" value="" checked class="peer sr-only" />
+            <span class="flex aspect-square items-center justify-center rounded-md border border-dashed border-cream/20 text-center text-[0.65rem] text-muted ring-gold ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-focus-visible:ring-2">
+              No cambiar
+            </span>
+          </label>
+          {ordenadas.map((f) => (
+            <label class="cursor-pointer" title={f.caption || f.src}>
+              <input type="radio" name="imagen_galeria" value={f.src} class="peer sr-only" />
+              <span class="relative block overflow-hidden rounded-md ring-gold ring-offset-2 ring-offset-surface peer-checked:ring-2 peer-focus-visible:ring-2">
+                <img src={f.src} alt={f.caption} loading="lazy" class="aspect-square w-full object-cover" />
+                <span class="absolute inset-x-0 bottom-0 bg-charcoal/80 px-1 py-0.5 text-[0.55rem] uppercase tracking-wider text-gold/90">
+                  {f.src === actual ? 'En uso' : f.categoria}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <p class="mt-2 text-xs text-muted">Si además subes un archivo, se usa el archivo subido.</p>
+      </fieldset>
+    </details>
+  )
+}

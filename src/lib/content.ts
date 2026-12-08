@@ -11,15 +11,35 @@ export interface Tabla {
   imagen: string;
 }
 
+export interface Postre {
+  id: number;
+  nombre: string;
+  categoria: string;
+  presentacion: string;
+  precio: string;
+  descripcion: string;
+  imagen: string;
+  destacada: number;
+  disponible: number;
+  orden: number;
+}
+
 export interface GaleriaItem {
   id: number;
   src: string;
   caption: string;
+  categoria: string;
   orden: number;
 }
 
 export function getTablas(): Tabla[] {
   return db.prepare('SELECT * FROM tablas ORDER BY orden, id').all() as Tabla[];
+}
+
+/** Postres ordenados; con `soloDisponibles` omite los que el admin ocultó. */
+export function getPostres(soloDisponibles = false): Postre[] {
+  const where = soloDisponibles ? 'WHERE disponible = 1' : '';
+  return db.prepare(`SELECT * FROM postres ${where} ORDER BY orden, id`).all() as Postre[];
 }
 
 export function getGaleria(): GaleriaItem[] {

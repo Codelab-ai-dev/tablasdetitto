@@ -1,8 +1,9 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
-import { getTablas, getGaleria, getContacto } from '../../lib/content';
+import { getTablas, getPostres, getGaleria, getContacto } from '../../lib/content';
 
 const tablas = getTablas();
+const postres = getPostres();
 const galeria = getGaleria();
 const contacto = getContacto();
 
@@ -12,6 +13,12 @@ const cards = [
     titulo: 'Tablas',
     desc: 'Agrega, edita y elimina las tablas del menú.',
     stat: `${tablas.length} tabla${tablas.length === 1 ? '' : 's'}`,
+  },
+  {
+    href: '/admin/reposteria',
+    titulo: 'Repostería',
+    desc: 'Pasteles, postres y galletas: precios, fotos y disponibilidad.',
+    stat: `${postres.length} producto${postres.length === 1 ? '' : 's'}`,
   },
   {
     href: '/admin/galeria',
@@ -32,7 +39,7 @@ const cards = [
   <h1 class="font-display text-4xl text-cream">Hola de nuevo 👋</h1>
   <p class="mt-2 text-muted">¿Qué quieres editar hoy?</p>
 
-  <div class="mt-8 grid gap-4 sm:grid-cols-3">
+  <div class="mt-8 grid gap-4 sm:grid-cols-2">
     {
       cards.map((c) => (
         <a

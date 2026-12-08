@@ -7,6 +7,7 @@ import {
   galeria as seedGaleria,
   contacto as seedContacto,
   site as seedSite,
+  postres as seedPostres,
 } from '../config';
 
 // Directorio de datos persistente (volumen en Coolify). Por defecto ./data en local.
@@ -15,7 +16,11 @@ export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
-const db = new Database(path.join(DATA_DIR, 'app.db'));
+// En `astro dev`, Vite vuelve a ejecutar este módulo cada vez que cambia un archivo. Reutilizamos
+// una única conexión global: abrir una nueva en cada recarga y dejar la anterior al recolector de
+// basura hace que better-sqlite3 aborte el proceso en Node 24 ("Assertion failed: (env) != nullptr").
+const globalDb = globalThis as typeof globalThis & { __tablasDb?: Database.Database };
+const db = (globalDb.__tablasDb ??= new Database(path.join(DATA_DIR, 'app.db')));
 db.pragma('journal_mode = WAL');
 
 db.exec(`
@@ -30,10 +35,24 @@ db.exec(`
     imagen TEXT NOT NULL DEFAULT ''
   );
 
+  CREATE TABLE IF NOT EXISTS postres (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    categoria TEXT NOT NULL DEFAULT '',
+    presentacion TEXT NOT NULL DEFAULT '',
+    precio TEXT NOT NULL DEFAULT '',
+    descripcion TEXT NOT NULL DEFAULT '',
+    imagen TEXT NOT NULL DEFAULT '',
+    destacada INTEGER NOT NULL DEFAULT 0,
+    disponible INTEGER NOT NULL DEFAULT 1,
+    orden INTEGER NOT NULL DEFAULT 0
+  );
+
   CREATE TABLE IF NOT EXISTS galeria (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     src TEXT NOT NULL,
     caption TEXT NOT NULL DEFAULT '',
+    categoria TEXT NOT NULL DEFAULT 'Tablas',
     orden INTEGER NOT NULL DEFAULT 0
   );
 
@@ -59,9 +78,15 @@ seed();
 
 // Migraciones aditivas para bases de datos existentes.
 function migrate() {
-  const cols = db.prepare('PRAGMA table_info(tablas)').all() as { name: string }[];
-  if (!cols.some((c) => c.name === 'imagen')) {
-    db.exec("ALTER TABLE tablas ADD COLUMN imagen TEXT NOT NULL DEFAULT ''");
+  addColumn('tablas', 'imagen', "TEXT NOT NULL DEFAULT ''");
+  // Las fotos que ya existían eran de tablas.
+  addColumn('galeria', 'categoria', "TEXT NOT NULL DEFAULT 'Tablas'");
+}
+
+function addColumn(table: string, column: string, definition: string) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
 }
 
@@ -73,6 +98,15 @@ function seed() {
     );
     seedTablas.forEach((t, i) =>
       ins.run(t.nombre, t.porciones, t.precio, t.descripcion, t.destacada ? 1 : 0, i)
+    );
+  });
+
+  seedOnce('postres', () => {
+    const ins = db.prepare(
+      'INSERT INTO postres (nombre, categoria, presentacion, precio, descripcion, destacada, orden) VALUES (?,?,?,?,?,?,?)'
+    );
+    seedPostres.forEach((p, i) =>
+      ins.run(p.nombre, p.categoria, p.presentacion, p.precio, p.descripcion, p.destacada ? 1 : 0, i)
     );
   });
 
@@ -100,7 +134,7 @@ function seed() {
 
 // Inserta los datos iniciales de `table` si nunca se sembró. Una BD previa que ya tiene filas
 // solo se marca como sembrada.
-function seedOnce(table: 'tablas' | 'galeria', insert: () => void) {
+function seedOnce(table: 'tablas' | 'galeria' | 'postres', insert: () => void) {
   const flag = `seeded_${table}`;
   if (db.prepare('SELECT 1 FROM settings WHERE key = ?').get(flag)) return;
   const count = (db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get() as { c: number }).c;

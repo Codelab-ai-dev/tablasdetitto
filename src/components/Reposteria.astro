@@ -1,0 +1,141 @@
+---
+import { getPostres, waLink } from '../lib/content';
+import { categoriasPostres } from '../config';
+
+const postres = getPostres(true);
+// Solo mostramos filtros de categorías que tienen al menos un producto.
+const categorias = categoriasPostres.filter((c) => postres.some((p) => p.categoria === c));
+---
+
+{
+  postres.length > 0 && (
+    <section id="reposteria" class="relative py-24 md:py-32 overflow-hidden">
+      <!-- Atmósfera: mezcla vino + dorado para diferenciar la sección sin salir de la paleta -->
+      <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div class="absolute top-24 -left-32 h-[420px] w-[420px] rounded-full bg-wine/20 blur-[130px]" />
+        <div class="absolute bottom-10 -right-24 h-[360px] w-[360px] rounded-full bg-gold/10 blur-[120px]" />
+      </div>
+
+      <div class="relative mx-auto max-w-6xl px-5 sm:px-8">
+        <div class="text-center max-w-2xl mx-auto reveal">
+          <p class="text-xs uppercase tracking-widest2 text-gold mb-4">Dulce tentación</p>
+          <h2 class="font-display text-4xl md:text-5xl font-medium text-cream leading-tight">
+            El final <span class="italic text-gold-light">perfecto</span> para tu mesa
+          </h2>
+          <p class="mt-4 text-muted">
+            Repostería artesanal horneada bajo pedido. Pídela sola o como complemento de tu tabla.
+          </p>
+        </div>
+
+        {categorias.length > 1 && (
+          <div
+            class="reveal mt-10 flex flex-wrap justify-center gap-2"
+            role="group"
+            aria-label="Filtrar por categoría"
+            data-postres-filtros
+          >
+            {['Todos', ...categorias].map((c, i) => (
+              <button
+                type="button"
+                data-filtro={i === 0 ? '*' : c}
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                class="rounded-full border border-gold/30 px-4 py-2 text-xs sm:text-sm text-muted transition-colors hover:border-gold hover:text-cream aria-pressed:border-gold aria-pressed:bg-gold aria-pressed:text-charcoal"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div class="mt-12 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+          {postres.map((p, i) => (
+            <article
+              data-categoria={p.categoria}
+              class:list={[
+                'reveal group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-1',
+                p.destacada
+                  ? 'bg-gradient-to-b from-wine/25 to-surface ring-1 ring-gold/40 shadow-glow'
+                  : 'bg-surface/60 ring-1 ring-cream/10 hover:ring-gold/30',
+              ]}
+              style={`transition-delay:${(i % 3) * 90}ms`}
+            >
+              <div class="relative aspect-[4/5] lg:aspect-[5/4] overflow-hidden">
+                {p.imagen ? (
+                  <img
+                    src={p.imagen}
+                    alt={p.nombre}
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                ) : (
+                  <div
+                    class="flex h-full w-full items-center justify-center bg-gradient-to-br from-wine-deep/60 via-ember to-surface"
+                    aria-hidden="true"
+                  >
+                    <span class="font-display text-6xl text-gold/40">✦</span>
+                  </div>
+                )}
+                <!-- Degradado inferior: unifica fotos claras con el fondo oscuro -->
+                <div class="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-surface to-transparent" />
+                {p.destacada === 1 && (
+                  <span class="absolute left-3 top-3 rounded-full bg-gold px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-widest text-charcoal">
+                    Favorito
+                  </span>
+                )}
+              </div>
+
+              <div class="flex flex-1 flex-col p-4 sm:p-5">
+                <p class="text-[0.6rem] sm:text-[0.65rem] uppercase tracking-wider text-gold/80">
+                  {p.presentacion}
+                </p>
+                <h3 class="mt-1 font-display text-xl sm:text-2xl font-semibold leading-tight text-cream">
+                  {p.nombre}
+                </h3>
+                <p class="mt-2 hidden flex-1 text-sm leading-relaxed text-muted sm:block">{p.descripcion}</p>
+
+                <div class="mt-4 flex items-center justify-between gap-2">
+                  <span class="font-display text-2xl sm:text-3xl text-gold-light">{p.precio}</span>
+                  <a
+                    href={waLink(`Hola, me interesa: ${p.nombre} (${p.presentacion}). ¿Para qué fecha lo tienen disponible?`)}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={`Pedir ${p.nombre} por WhatsApp`}
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold-light transition-colors hover:bg-gold hover:text-charcoal"
+                  >
+                    <svg class="h-4 w-4 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <p class="reveal mt-10 flex items-center justify-center gap-2 text-center text-sm text-muted">
+          <span class="text-gold">✦</span> Pedidos de repostería con 48 h de anticipación.
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  // Filtro por categoría: sin JS se ven todos los productos.
+  const grupo = document.querySelector('[data-postres-filtros]');
+  const botones = grupo?.querySelectorAll<HTMLButtonElement>('[data-filtro]') ?? [];
+  const cards = document.querySelectorAll<HTMLElement>('#reposteria [data-categoria]');
+
+  botones.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const filtro = btn.dataset.filtro;
+      botones.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      cards.forEach((card) => {
+        const visible = filtro === '*' || card.dataset.categoria === filtro;
+        card.classList.toggle('hidden', !visible);
+        if (visible) card.classList.add('is-visible');
+      });
+    })
+  );
+</script>

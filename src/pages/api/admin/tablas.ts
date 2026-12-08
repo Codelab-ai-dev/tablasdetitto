@@ -21,11 +21,15 @@ export const POST: APIRoute = async ({ request, redirect }) => {
   const id = parseInt(String(form.get('id') || '0'), 10) || 0;
   const file = form.get('imagen');
   const quitarImagen = form.get('quitar_imagen') === '1';
+  // Foto elegida de la galería: solo se acepta si de verdad existe en la galería.
+  const elegida = String(form.get('imagen_galeria') || '').trim();
+  const desdeGaleria =
+    elegida && db.prepare('SELECT 1 FROM galeria WHERE src = ?').get(elegida) ? elegida : '';
 
   try {
     if (action === 'create') {
       if (!nombre) return back(redirect, 'El nombre es obligatorio.', false);
-      const imagen = hasFile(file) ? await saveUpload(file) : '';
+      const imagen = hasFile(file) ? await saveUpload(file) : desdeGaleria;
       db.prepare(
         'INSERT INTO tablas (nombre, porciones, precio, descripcion, destacada, orden, imagen) VALUES (?,?,?,?,?,?,?)'
       ).run(nombre, porciones, precio, descripcion, destacada, orden, imagen);
@@ -41,6 +45,7 @@ export const POST: APIRoute = async ({ request, redirect }) => {
 
       let imagen = row.imagen;
       if (hasFile(file)) imagen = await saveUpload(file);
+      else if (desdeGaleria) imagen = desdeGaleria;
       else if (quitarImagen) imagen = '';
 
       db.prepare(
